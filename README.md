@@ -65,10 +65,10 @@ Skills load as `appactor:<name>` — the plugin supplies the namespace.
 | `appactor:refund-saver` | what AppActor tells Apple when a customer asks for a refund |
 | `appactor:asa` | Apple Search Ads: campaigns, ad groups, keywords, bids, budgets, performance reports |
 | `appactor:troubleshooting` | "paid but no access", stuck receipts, sandbox confusion, signature failures |
-| `appactor:flutter` | `appactor_flutter` |
+| `appactor:flutter` | `appactor` |
 | `appactor:ios` | the `AppActor` Swift package |
 | `appactor:android` | `com.appactor.sdk:appactor-android` |
-| `appactor:react-native` | `appactor-react-native` |
+| `appactor:react-native` | `@appactor/react-native` |
 
 The SDK skills are written from the SDK sources, so signatures, enum cases,
 error codes, and ordering constraints match the code rather than a summary of

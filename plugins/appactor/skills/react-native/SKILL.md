@@ -1,16 +1,16 @@
 ---
 name: react-native
-description: Integrate the AppActor React Native SDK (appactor-react-native) — configure, identify users, fetch offerings, purchase packages, check entitlements, subscribe to customer info events, read remote config and experiment assignments, and handle AppActorError. Use when working on in-app purchases or subscriptions in a React Native app that uses AppActor, or when the user mentions AppActor with React Native.
+description: Integrate the AppActor React Native SDK (@appactor/react-native) — configure, identify users, fetch offerings, purchase packages, check entitlements, subscribe to customer info events, read remote config and experiment assignments, and handle AppActorError. Use when working on in-app purchases or subscriptions in a React Native app that uses AppActor, or when the user mentions AppActor with React Native.
 ---
 
 # AppActor — React Native
 
-`appactor-react-native` bridges the native iOS and Android AppActor SDKs. The
+`@appactor/react-native` bridges the native iOS and Android AppActor SDKs. The
 entry point is a guarded singleton: `AppActor.instance`. Constructing
 `new AppActor()` throws.
 
 ```ts
-import { AppActor, AppActorPackageType, AppActorError } from 'appactor-react-native';
+import { AppActor, AppActorPackageType, AppActorError } from '@appactor/react-native';
 ```
 
 ## The one rule

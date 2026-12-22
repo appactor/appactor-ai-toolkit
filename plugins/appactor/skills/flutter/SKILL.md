@@ -1,17 +1,17 @@
 ---
 name: flutter
-description: Integrate the AppActor Flutter SDK (appactor_flutter) — configure, identify users, fetch offerings, purchase packages, check entitlements, read remote config and experiment assignments, and handle purchase errors. Use when working on in-app purchases or subscriptions in a Flutter app that uses AppActor, or when the user mentions AppActor with Flutter/Dart.
+description: Integrate the AppActor Flutter SDK (appactor) — configure, identify users, fetch offerings, purchase packages, check entitlements, read remote config and experiment assignments, and handle purchase errors. Use when working on in-app purchases or subscriptions in a Flutter app that uses AppActor, or when the user mentions AppActor with Flutter/Dart.
 ---
 
 # AppActor — Flutter
 
-`appactor_flutter` wraps the native iOS and Android AppActor SDKs behind one Dart
+`appactor` wraps the native iOS and Android AppActor SDKs behind one Dart
 API. Everything hangs off the `AppActor.instance` singleton; the API surface is
-delivered as extensions, so a single `package:appactor_flutter/appactor_flutter.dart`
+delivered as extensions, so a single `package:appactor/appactor.dart`
 import brings all of it in.
 
-Requirements from the plugin itself: Dart SDK `^3.11.4`, Flutter `>=3.3.0`, iOS
-15.1+, Android `minSdk 24`.
+Install with `flutter pub add appactor`. The plugin requires Dart `^3.11.0`, Flutter
+`>=3.41.0`, iOS 16+ with Swift Package Manager, and Android `minSdk 26`.
 
 ## The one rule
 
@@ -37,7 +37,7 @@ Call `configure` once, early, and `await` it — it returns when the native
 startup/bootstrap flow has finished.
 
 ```dart
-import 'package:appactor_flutter/appactor_flutter.dart';
+import 'package:appactor/appactor.dart';
 
 await AppActor.instance.configure(
   const AppActorPlatformKeys(ios: 'pk_ios_...', android: 'pk_android_...'),
