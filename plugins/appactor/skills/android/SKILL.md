@@ -1,13 +1,13 @@
 ---
 name: android
-description: Integrate the AppActor Android SDK (com.appactor:appactor-android) — configure, identify users, fetch offerings, purchase through Google Play Billing, check entitlements, read remote config and experiment assignments, handle AppActorError, and call it from Java. Use when working on in-app purchases or subscriptions in an Android/Kotlin app that uses AppActor, or when the user mentions AppActor with Android or Kotlin.
+description: Integrate the AppActor Android SDK (com.appactor.sdk:appactor-android) — configure, identify users, fetch offerings, purchase through Google Play Billing, check entitlements, read remote config and experiment assignments, handle AppActorError, and call it from Java. Use when working on in-app purchases or subscriptions in an Android/Kotlin app that uses AppActor, or when the user mentions AppActor with Android or Kotlin.
 ---
 
 # AppActor — Android (Kotlin)
 
-`com.appactor:appactor-android` wraps Google Play Billing. The library builds
+`com.appactor.sdk:appactor-android` wraps Google Play Billing. The library builds
 with `compileSdk 36`, `minSdk 26` and Java/Kotlin JVM target 11. Add
-`implementation("com.appactor:appactor-android:<version>")` to the app's
+`implementation("com.appactor.sdk:appactor-android:<version>")` to the app's
 Gradle dependencies, replacing `<version>` with the SDK version you use.
 
 `AppActor` is a Kotlin object. `AppActor.shared` returns the same object.

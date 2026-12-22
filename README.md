@@ -67,7 +67,7 @@ Skills load as `appactor:<name>` — the plugin supplies the namespace.
 | `appactor:troubleshooting` | "paid but no access", stuck receipts, sandbox confusion, signature failures |
 | `appactor:flutter` | `appactor_flutter` |
 | `appactor:ios` | the `AppActor` Swift package |
-| `appactor:android` | `com.appactor:appactor-android` |
+| `appactor:android` | `com.appactor.sdk:appactor-android` |
 | `appactor:react-native` | `appactor-react-native` |
 
 The SDK skills are written from the SDK sources, so signatures, enum cases,

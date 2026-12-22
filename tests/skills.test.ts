@@ -37,7 +37,7 @@ const namespace = (
 ).name
 
 // Backticked `appactor-…` strings that are package identifiers, not stale
-// skill references from before 0.5.0. (`com.appactor:appactor-android` never
+// skill references from before 0.5.0. (`com.appactor.sdk:appactor-android` never
 // matches: its backtick precedes the Gradle group id.)
 const PACKAGE_NAMES = new Set(['appactor-react-native'])
 
