@@ -21,6 +21,7 @@ import { registerAppleAdsTools } from './tools/apple-ads'
 import { registerCatalogWriteTools } from './tools/catalog-writes'
 import { registerConfigTools } from './tools/config-tools'
 import { DELETE_CONFIRMATION_RULE } from './tools/delete-protocol'
+import { registerIntegrationReadTools } from './tools/integrations'
 import { registerRefundTools } from './tools/refunds'
 import { registerSubscriberReadTools } from './tools/subscriber-reads'
 import { registerWorkspaceWriteTools } from './tools/workspace-writes'
@@ -34,6 +35,7 @@ const SERVER_INSTRUCTIONS = [
 	`Deleting a project, an app, or an Apple Ads campaign or ad group is permanent: show the preview, end your turn, and ${DELETE_CONFIRMATION_RULE.charAt(0).toLowerCase()}${DELETE_CONFIRMATION_RULE.slice(1)}`,
 	'Never request store credential JSON, Stripe keys, or webhook secrets. Choose native store credentials and Apple Ads connections by name. Connect Stripe for web apps in the dashboard.',
 	'Setting a refund mode of prefer_grant_full makes AppActor grant refunds automatically and cannot be reversed: get the user to confirm in a message of their own before calling it.',
+	'Integration tools expose read-only metadata for explicitly selected projects. Use get_integrations for status and health, then get_integration_deliveries for delivery reasons. Never request destination URLs, credentials or raw payloads.',
 ].join(' ')
 
 function workspaceSummary(data: Workspace) {
@@ -178,6 +180,7 @@ export function createAppActorMcpServer(
 	registerWorkspaceWriteTools(server, api, authInfo)
 	registerRefundTools(server, api, authInfo)
 	registerAppleAdsTools(server, api, authInfo)
+	registerIntegrationReadTools(server, api, authInfo)
 
 	return server
 }

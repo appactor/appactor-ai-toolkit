@@ -219,6 +219,8 @@ describe('MCP controlled write tools', () => {
 			'manage_apple_ads_keywords',
 			'get_apple_ads_negative_keywords',
 			'manage_apple_ads_negative_keywords',
+			'get_integrations',
+			'get_integration_deliveries',
 		])
 		const expectedAnnotations = {
 			manage_experiments: { destructiveHint: true, openWorldHint: false },
