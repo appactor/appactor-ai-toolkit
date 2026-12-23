@@ -63,6 +63,14 @@ import {
 	ManageRemoteConfigRequestSchema,
 } from './contracts/config'
 import {
+	type IntegrationDeliveriesRequest,
+	IntegrationDeliveriesRequestSchema,
+	IntegrationDeliveriesResponseSchema,
+	type IntegrationsRequest,
+	IntegrationsRequestSchema,
+	IntegrationsResponseSchema,
+} from './contracts/integrations'
+import {
 	type SubscriberRequest,
 	SubscriberRequestSchema,
 	SubscriberResponseSchema,
@@ -699,5 +707,47 @@ export class AppActorApiClient {
 			ManageAppleAdsNegativeKeywordRequestSchema,
 			ManageAppleAdsNegativeKeywordResponseSchema,
 		)
+	}
+
+	async getIntegrations(
+		auth: InternalToolPrincipal,
+		request: IntegrationsRequest,
+	) {
+		const parsed = await this.postValidated(
+			'/v1/internal/mcp/integrations',
+			auth,
+			request,
+			IntegrationsRequestSchema,
+			IntegrationsResponseSchema,
+		)
+		if (parsed.view !== request.view) {
+			throw new AppActorApiError(
+				'AppActor API returned an invalid response contract.',
+				502,
+				'UPSTREAM_CONTRACT_INVALID',
+			)
+		}
+		return parsed
+	}
+
+	async getIntegrationDeliveries(
+		auth: InternalToolPrincipal,
+		request: IntegrationDeliveriesRequest,
+	) {
+		const parsed = await this.postValidated(
+			'/v1/internal/mcp/integration-deliveries',
+			auth,
+			request,
+			IntegrationDeliveriesRequestSchema,
+			IntegrationDeliveriesResponseSchema,
+		)
+		if (parsed.view !== request.view) {
+			throw new AppActorApiError(
+				'AppActor API returned an invalid response contract.',
+				502,
+				'UPSTREAM_CONTRACT_INVALID',
+			)
+		}
+		return parsed
 	}
 }

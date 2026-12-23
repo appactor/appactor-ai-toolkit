@@ -1,4 +1,4 @@
-export const MCP_SCOPES = [
+const BASE_MCP_SCOPES = [
 	'workspace:read',
 	'analytics:read',
 	'catalog:read',
@@ -17,6 +17,8 @@ export const MCP_SCOPES = [
 	'refunds:write',
 ] as const
 
+export const MCP_SCOPES = [...BASE_MCP_SCOPES, 'integrations:read'] as const
+
 export type McpScope = (typeof MCP_SCOPES)[number]
 
 /**
@@ -25,9 +27,12 @@ export type McpScope = (typeof MCP_SCOPES)[number]
  * refresh token only when `offline_access` is among the scopes it was asked
  * for. Leaving it out is why a connection stopped working an hour after it was
  * approved and had to be approved again in a browser.
+ *
+ * `integrations:read` is intentionally kept out of the baseline discovery list
+ * and requested incrementally via `insufficient_scope` challenges.
  */
 export const OAUTH_SCOPES_ADVERTISED = [
-	...MCP_SCOPES,
+	...BASE_MCP_SCOPES,
 	'offline_access',
 ] as const
 
@@ -67,11 +72,23 @@ export const TOOL_SCOPES: Record<string, McpScope> = {
 	manage_apple_ads_keywords: 'workspace:write',
 	get_apple_ads_negative_keywords: 'workspace:read',
 	manage_apple_ads_negative_keywords: 'workspace:write',
+	get_integrations: 'integrations:read',
+	get_integration_deliveries: 'integrations:read',
 }
 
 const TOOL_SCOPE_MAP = new Map<string, McpScope>(Object.entries(TOOL_SCOPES))
 
-export function requiredScopeForRequest(request: Request): McpScope {
+export const MCP_SCOPE_SET: ReadonlySet<string> = new Set(MCP_SCOPES)
+
+export function hasAnyMcpToolScope(scopes: Iterable<string>): boolean {
+	for (const scope of scopes) {
+		if (MCP_SCOPE_SET.has(scope)) return true
+	}
+	return false
+}
+
+export function requiredScopeForRequest(request: Request): McpScope | null {
 	const tool = request.headers.get('mcp-name')
-	return (tool && TOOL_SCOPE_MAP.get(tool)) || 'workspace:read'
+	if (!tool) return null
+	return TOOL_SCOPE_MAP.get(tool) ?? null
 }

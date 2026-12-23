@@ -10,6 +10,7 @@ import { createAppActorMcpServer } from './mcp-server'
 import {
 	MCP_SCOPES,
 	OAUTH_SCOPES_ADVERTISED,
+	hasAnyMcpToolScope,
 	requiredScopeForRequest,
 } from './scopes'
 import { createToolBudget } from './tool-runtime'
@@ -228,7 +229,13 @@ export async function createApp(config: Config, fetcher: typeof fetch = fetch) {
 		{ maxRequestBodySize: config.MCP_MAX_REQUEST_BODY_BYTES },
 	)
 	const jwksReachable = createJwksReachabilityProbe(config.MCP_AUTH_JWKS_URL)
-	const createProtectedHandler = (requiredScope: string) =>
+	const createProtectedHandler = (
+		requiredScope: string,
+		isScopeSatisfied?: (
+			requiredScope: string,
+			grantedScopes: ReadonlySet<string>,
+		) => boolean,
+	) =>
 		createMcpProtectedRequestHandler(
 			{
 				issuer: config.MCP_AUTH_ISSUER,
@@ -236,6 +243,7 @@ export async function createApp(config: Config, fetcher: typeof fetch = fetch) {
 				jwksUrl: config.MCP_AUTH_JWKS_URL,
 				challengeScopes: [requiredScope],
 				requiredScopes: [requiredScope],
+				...(isScopeSatisfied ? { isScopeSatisfied } : {}),
 			},
 			(request, claims) =>
 				mcpHandler.fetch(request, {
@@ -244,6 +252,15 @@ export async function createApp(config: Config, fetcher: typeof fetch = fetch) {
 		)
 	const protectedHandlers = new Map(
 		MCP_SCOPES.map((scope) => [scope, createProtectedHandler(scope)]),
+	)
+	// Discovery and unheadered JSON-RPC requests accept any granted MCP tool
+	// scope so clients holding only `integrations:read` can initialize and list
+	// tools; per-tool authorization still runs inside the tool handler and via
+	// `scopeChallenge`. Tokens with no tool scopes (e.g. `offline_access` only)
+	// still receive a `workspace:read` insufficient_scope challenge.
+	const discoveryHandler = createProtectedHandler(
+		'workspace:read',
+		(_requiredScope, grantedScopes) => hasAnyMcpToolScope(grantedScopes),
 	)
 
 	app.get('/health', (c) => {
@@ -295,7 +312,7 @@ export async function createApp(config: Config, fetcher: typeof fetch = fetch) {
 			return c.json({ error: 'Payload Too Large' }, 413)
 		}
 		const scope = requiredScopeForRequest(request)
-		const handler = protectedHandlers.get(scope)
+		const handler = scope ? protectedHandlers.get(scope) : discoveryHandler
 		if (!handler) return c.json({ error: 'Unsupported MCP scope.' }, 500)
 		let response: Response
 		try {
