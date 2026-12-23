@@ -192,7 +192,7 @@ export const AppleAdsCampaignSchema = z.object({
 	endTime: z.string().nullable().optional(),
 	billingEvent: z.string().nullable().optional(),
 	bidStrategyType: z.string().nullable().optional(),
-	bidStrategyGoal: z.number().nullable().optional(),
+	bidStrategyGoal: z.string().nullable().optional(),
 	creationTime: z.string().nullable().optional(),
 	modificationTime: z.string().nullable().optional(),
 })

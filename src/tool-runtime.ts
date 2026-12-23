@@ -64,7 +64,13 @@ export function successResult<T extends Record<string, unknown>>(
 	text: string,
 ) {
 	return {
-		content: [{ type: 'text' as const, text }],
+		// Per MCP backwards-compatibility guidance, pair the short summary with
+		// the serialized JSON payload so hosts that only surface `content[]`
+		// text blocks can still read IDs, fields, and tokens.
+		content: [
+			{ type: 'text' as const, text },
+			{ type: 'text' as const, text: JSON.stringify(data) },
+		],
 		structuredContent: data,
 	}
 }

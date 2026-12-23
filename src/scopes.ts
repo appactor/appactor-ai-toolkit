@@ -1,4 +1,4 @@
-const BASE_MCP_SCOPES = [
+export const MCP_SCOPES = [
 	'workspace:read',
 	'analytics:read',
 	'catalog:read',
@@ -15,9 +15,8 @@ const BASE_MCP_SCOPES = [
 	// re-consent. The in-tool confirmation is enforced by a model; requirePrincipal is not.
 	'refunds:read',
 	'refunds:write',
+	'integrations:read',
 ] as const
-
-export const MCP_SCOPES = [...BASE_MCP_SCOPES, 'integrations:read'] as const
 
 export type McpScope = (typeof MCP_SCOPES)[number]
 
@@ -28,11 +27,15 @@ export type McpScope = (typeof MCP_SCOPES)[number]
  * for. Leaving it out is why a connection stopped working an hour after it was
  * approved and had to be approved again in a browser.
  *
- * `integrations:read` is intentionally kept out of the baseline discovery list
- * and requested incrementally via `insufficient_scope` challenges.
+ * `integrations:read` is advertised here so clients that do not implement
+ * runtime 403 `insufficient_scope` step-up can surface the auth server's
+ * unchecked opt-in Integrations toggle during connection. Leaving that toggle
+ * unchecked strips `integrations:read` before consent is minted, and
+ * `get_integrations` / `get_integration_deliveries` still issue 403 step-up
+ * challenges when the scope is absent.
  */
 export const OAUTH_SCOPES_ADVERTISED = [
-	...BASE_MCP_SCOPES,
+	...MCP_SCOPES,
 	'offline_access',
 ] as const
 

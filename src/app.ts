@@ -241,7 +241,13 @@ export async function createApp(config: Config, fetcher: typeof fetch = fetch) {
 				issuer: config.MCP_AUTH_ISSUER,
 				audience: config.MCP_RESOURCE_URL,
 				jwksUrl: config.MCP_AUTH_JWKS_URL,
-				challengeScopes: [requiredScope],
+				// Omit `scope` on 401 challenges so MCP clients follow the Scope
+				// Selection Strategy and request `scopes_supported` (including
+				// `offline_access`) from protected-resource metadata instead of
+				// pinning the session to a single scope like `workspace:read`.
+				// 403 `insufficient_scope` failures still carry `requiredScopes`
+				// from `createInsufficientScopeError`.
+				challengeScopes: [],
 				requiredScopes: [requiredScope],
 				...(isScopeSatisfied ? { isScopeSatisfied } : {}),
 			},

@@ -234,7 +234,7 @@ async function readJsonRpcBody(response: Response): Promise<{
 describe('integration read tools registration and scopes', () => {
 	test('registers only the two read-only integration tools with integrations:read scope', async () => {
 		expect(MCP_SCOPES).toContain('integrations:read')
-		expect(OAUTH_SCOPES_ADVERTISED).not.toContain('integrations:read')
+		expect(OAUTH_SCOPES_ADVERTISED).toContain('integrations:read')
 		expect(TOOL_SCOPES.get_integrations).toBe('integrations:read')
 		expect(TOOL_SCOPES.get_integration_deliveries).toBe('integrations:read')
 
@@ -615,9 +615,11 @@ describe('integration read tools redaction and safe error mapping', () => {
 			const body = await response.json()
 			expect(body.result.isError).toBeUndefined()
 			expect(body.result.structuredContent).toEqual(expected)
+			expect(JSON.parse(body.result.content[1].text)).toEqual(expected)
 			const serialized = JSON.stringify(body.result.structuredContent)
 			for (const marker of forbiddenMarkers) {
 				expect(serialized).not.toContain(marker)
+				expect(body.result.content[1].text).not.toContain(marker)
 			}
 		}
 	})

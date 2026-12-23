@@ -290,7 +290,7 @@ describe('Apple Ads MCP tools', () => {
 					campaign: {
 						id: 999888,
 						bidStrategyType: 'MAX_CONVERSIONS',
-						bidStrategyGoal: 5,
+						bidStrategyGoal: 'INSTALL',
 						name: 'Test MCP Campaign',
 						status: 'PAUSED',
 						dailyBudget: 25,
@@ -332,7 +332,10 @@ describe('Apple Ads MCP tools', () => {
 			campaignId: 999888,
 			operationId: 'op-create',
 			previous: null,
-			campaign: { bidStrategyType: 'MAX_CONVERSIONS', bidStrategyGoal: 5 },
+			campaign: {
+				bidStrategyType: 'MAX_CONVERSIONS',
+				bidStrategyGoal: 'INSTALL',
+			},
 		})
 		expect(internalCall).toMatchObject({
 			path: '/v1/internal/mcp/apple-ads/campaigns',
@@ -699,6 +702,8 @@ describe('Apple Ads MCP tools', () => {
 							currency: 'USD',
 							countries: ['US'],
 							promotedObjectId: '6763819005',
+							bidStrategyType: 'MANUAL_CPT',
+							bidStrategyGoal: 'TAP',
 						},
 					],
 					totalCount: 1,
@@ -724,9 +729,25 @@ describe('Apple Ads MCP tools', () => {
 
 		expect(response.status).toBe(200)
 		const body = (await response.json()) as {
-			result?: { structuredContent?: { campaigns: Array<{ id: number }> } }
+			result?: {
+				content?: Array<{ type: string; text: string }>
+				structuredContent?: {
+					campaigns: Array<{
+						id: number
+						bidStrategyType?: string | null
+						bidStrategyGoal?: string | null
+					}>
+				}
+			}
 		}
-		expect(body.result?.structuredContent?.campaigns[0].id).toBe(101)
+		expect(body.result?.structuredContent?.campaigns[0]).toMatchObject({
+			id: 101,
+			bidStrategyType: 'MANUAL_CPT',
+			bidStrategyGoal: 'TAP',
+		})
+		expect(JSON.parse(body.result?.content?.[1]?.text ?? '{}')).toEqual(
+			body.result?.structuredContent,
+		)
 		expect(body.result?.structuredContent).toMatchObject({
 			totalCount: 1,
 			hasMore: false,

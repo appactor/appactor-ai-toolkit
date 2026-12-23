@@ -72,6 +72,7 @@ describe('MCP HTTP app', () => {
 		})
 		expect(response.status).toBe(401)
 		const challenge = response.headers.get('www-authenticate') ?? ''
+		expect(challenge).not.toContain('scope=')
 		const metadataUrl = challenge.match(/resource_metadata="([^"]+)"/)?.[1]
 		expect(metadataUrl).toBe(
 			'https://mcp.example.com/.well-known/oauth-protected-resource/mcp',
@@ -97,11 +98,32 @@ describe('MCP HTTP app', () => {
 				'audit:read',
 				'refunds:read',
 				'refunds:write',
+				'integrations:read',
 				// Advertised so clients ask for it: without it Better Auth mints no
 				// refresh token and the connection dies an hour after approval.
 				'offline_access',
 			],
 		})
+		const namedUnauth = await app.request('https://mcp.example.com/mcp', {
+			method: 'POST',
+			headers: {
+				'content-type': 'application/json',
+				'mcp-method': 'tools/call',
+				'mcp-name': 'get_workspace',
+				'mcp-protocol-version': '2026-07-28',
+			},
+			body: JSON.stringify({
+				jsonrpc: '2.0',
+				id: 2,
+				method: 'tools/call',
+				params: { name: 'get_workspace', arguments: {}, _meta: modernMeta() },
+			}),
+		})
+		expect(namedUnauth.status).toBe(401)
+		expect(namedUnauth.headers.get('www-authenticate')).toContain(
+			'resource_metadata="https://mcp.example.com/.well-known/oauth-protected-resource/mcp"',
+		)
+		expect(namedUnauth.headers.get('www-authenticate')).not.toContain('scope=')
 		expect(
 			(
 				await app.request(metadataUrl, {
@@ -379,6 +401,12 @@ describe('MCP HTTP app', () => {
 		expect(body.result?.structuredContent?.organizations?.[0]?.name).toBe(
 			'Acme',
 		)
+		expect(body.result?.content?.[0]?.text).toBe(
+			'1 organization(s), 0 project(s), and 0 app(s).',
+		)
+		expect(JSON.parse(body.result?.content?.[1]?.text)).toEqual(
+			body.result?.structuredContent,
+		)
 		expect(internalClaims).toMatchObject({
 			sub: 'user-1',
 			client_id: 'codex-client',
@@ -515,8 +543,9 @@ describe('MCP HTTP app', () => {
 			)
 			expect(response.status).toBe(401)
 			expect(response.headers.get('www-authenticate')).toContain(
-				'workspace:read',
+				'resource_metadata="https://mcp.example.com/.well-known/oauth-protected-resource/mcp"',
 			)
+			expect(response.headers.get('www-authenticate')).not.toContain('scope=')
 		}
 	})
 
