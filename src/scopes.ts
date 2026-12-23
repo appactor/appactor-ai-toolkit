@@ -78,7 +78,17 @@ export const TOOL_SCOPES: Record<string, McpScope> = {
 
 const TOOL_SCOPE_MAP = new Map<string, McpScope>(Object.entries(TOOL_SCOPES))
 
-export function requiredScopeForRequest(request: Request): McpScope {
+export const MCP_SCOPE_SET: ReadonlySet<string> = new Set(MCP_SCOPES)
+
+export function hasAnyMcpToolScope(scopes: Iterable<string>): boolean {
+	for (const scope of scopes) {
+		if (MCP_SCOPE_SET.has(scope)) return true
+	}
+	return false
+}
+
+export function requiredScopeForRequest(request: Request): McpScope | null {
 	const tool = request.headers.get('mcp-name')
-	return (tool && TOOL_SCOPE_MAP.get(tool)) || 'workspace:read'
+	if (!tool) return null
+	return TOOL_SCOPE_MAP.get(tool) ?? null
 }

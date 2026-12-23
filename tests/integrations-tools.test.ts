@@ -210,6 +210,27 @@ function legacyRpc(
 	})
 }
 
+async function readJsonRpcBody(response: Response): Promise<{
+	result?: Record<string, unknown> & {
+		isError?: boolean
+		tools?: Array<{ name: string }>
+		content?: Array<{ text?: string }>
+		structuredContent?: Record<string, unknown>
+	}
+}> {
+	const text = await response.text()
+	if (response.headers.get('content-type')?.includes('text/event-stream')) {
+		const data = text
+			.split('\n')
+			.filter((line) => line.startsWith('data:'))
+			.map((line) => line.slice(5).trim())
+			.find((line) => line.includes('"result"'))
+		if (!data) throw new Error(`No JSON-RPC result in SSE body: ${text}`)
+		return JSON.parse(data)
+	}
+	return JSON.parse(text)
+}
+
 describe('integration read tools registration and scopes', () => {
 	test('registers only the two read-only integration tools with integrations:read scope', async () => {
 		expect(MCP_SCOPES).toContain('integrations:read')
@@ -299,6 +320,90 @@ describe('integration read tools registration and scopes', () => {
 			const legacyChallenge = legacy.headers.get('www-authenticate') ?? ''
 			expect(legacyChallenge).toContain('insufficient_scope')
 			expect(legacyChallenge).toContain('integrations:read')
+		}
+
+		expect(upstreamCalls).toBe(0)
+	})
+
+	test('allows integrations:read-only tokens through discovery while still gating workspace tools', async () => {
+		const upstreamScopes: unknown[] = []
+		const fixture = await createMcpAppFixture(async (request) => {
+			const authHeader = request.headers.get('authorization') ?? ''
+			const { payload } = await jwtVerify(
+				authHeader.slice(7),
+				fixture.internalPublicKey,
+				{ issuer: 'appactor-mcp', audience: 'appactor-api' },
+			)
+			upstreamScopes.push(payload.scope)
+			return Response.json({
+				data: connectionsResponse,
+				requestId: 'req-int-only',
+			})
+		})
+		const token = await accessToken(fixture, 'integrations:read')
+
+		const init = await legacyRpc(fixture, token, 'initialize', {
+			protocolVersion: '2025-06-18',
+			capabilities: {},
+			clientInfo: { name: 'int-only-client', version: '1.0.0' },
+		})
+		expect(init.status).toBe(200)
+		const initBody = await readJsonRpcBody(init)
+		expect(initBody.result?.protocolVersion).toBe('2025-06-18')
+
+		const list = await legacyRpc(fixture, token, 'tools/list', {})
+		expect(list.status).toBe(200)
+		const listBody = await readJsonRpcBody(list)
+		expect(listBody.result?.tools).toHaveLength(35)
+
+		const integrationsCall = await legacyRpc(fixture, token, 'tools/call', {
+			name: 'get_integrations',
+			arguments: { view: 'connections', organizationId, projectId },
+		})
+		expect(integrationsCall.status).toBe(200)
+		const integrationsBody = await readJsonRpcBody(integrationsCall)
+		expect(integrationsBody.result?.isError).toBeUndefined()
+		expect(integrationsBody.result?.structuredContent).toEqual(
+			connectionsResponse,
+		)
+		expect(upstreamScopes).toEqual(['integrations:read'])
+
+		const callsBeforeWorkspace = upstreamScopes.length
+		const workspaceCall = await legacyRpc(fixture, token, 'tools/call', {
+			name: 'get_workspace',
+			arguments: {},
+		})
+		const workspaceBody = await readJsonRpcBody(workspaceCall)
+		expect(workspaceBody.result?.isError).toBe(true)
+		expect(workspaceBody.result?.content?.[0]?.text).toContain('workspace:read')
+		expect(upstreamScopes).toHaveLength(callsBeforeWorkspace)
+	})
+
+	test('keeps offline_access-only tokens blocked on discovery and tool calls', async () => {
+		let upstreamCalls = 0
+		const fixture = await createMcpAppFixture(async () => {
+			upstreamCalls++
+			return Response.json({ data: connectionsResponse, requestId: 'req-off' })
+		})
+		const token = await accessToken(fixture, 'offline_access')
+
+		for (const [method, params] of [
+			[
+				'initialize',
+				{
+					protocolVersion: '2025-06-18',
+					capabilities: {},
+					clientInfo: { name: 'offline-client', version: '1.0.0' },
+				},
+			],
+			['tools/list', {}],
+			['tools/call', { name: 'get_workspace', arguments: {} }],
+		] as const) {
+			const response = await legacyRpc(fixture, token, method, params)
+			expect(response.status).toBe(403)
+			const challenge = response.headers.get('www-authenticate') ?? ''
+			expect(challenge).toContain('insufficient_scope')
+			expect(challenge).toContain('workspace:read')
 		}
 
 		expect(upstreamCalls).toBe(0)
@@ -659,6 +764,39 @@ describe('integration contracts and view validation', () => {
 				includeSecrets: true,
 			}),
 		).toThrow()
+	})
+
+	test('accepts ISO-8601 timestamps without seconds while rejecting naive or invalid dates', () => {
+		for (const [from, to] of [
+			['2026-12-01T00:00Z', '2026-12-02T00:00Z'],
+			['2026-12-01T03:00+03:00', '2026-12-02T03:00+03:00'],
+		] as const) {
+			expect(
+				IntegrationDeliveriesRequestSchema.parse({
+					view: 'list',
+					organizationId,
+					projectId,
+					from,
+					to,
+				}),
+			).toMatchObject({ view: 'list', from, to })
+		}
+
+		for (const [from, to] of [
+			['2026-12-01T00:00', '2026-12-02T00:00'],
+			['2026-02-30T00:00Z', '2026-03-01T00:00Z'],
+			['2026-12-01T00:00+24:00', '2026-12-02T00:00Z'],
+		] as const) {
+			expect(() =>
+				IntegrationDeliveriesRequestSchema.parse({
+					view: 'list',
+					organizationId,
+					projectId,
+					from,
+					to,
+				}),
+			).toThrow()
+		}
 	})
 
 	test('rejects mismatched response view shapes in schemas and client calls', async () => {

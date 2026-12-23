@@ -2,6 +2,35 @@ import { z } from 'zod'
 
 const IdSchema = z.uuid()
 const TimestampSchema = z.iso.datetime({ offset: true })
+// Matches API Zod 3.25.76 `z.string().datetime({ offset: true })`, which allows
+// omitting `:SS`, while also enforcing strict `[+-]HH:MM` offset bounds and a
+// valid Gregorian calendar date.
+const TIMESTAMP_INPUT_PATTERN =
+	/^(\d{4})-(\d{2})-(\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/
+
+function isValidCalendarTimestamp(value: string): boolean {
+	const match = TIMESTAMP_INPUT_PATTERN.exec(value)
+	if (!match) return false
+	const year = Number(match[1])
+	const month = Number(match[2])
+	const day = Number(match[3])
+	const date = new Date(0)
+	date.setUTCFullYear(year, month - 1, day)
+	return (
+		date.getUTCFullYear() === year &&
+		date.getUTCMonth() === month - 1 &&
+		date.getUTCDate() === day
+	)
+}
+
+const TimestampInputSchema = z
+	.string()
+	.regex(TIMESTAMP_INPUT_PATTERN, {
+		message: 'Expected an ISO-8601 timestamp with timezone offset.',
+	})
+	.refine(isValidCalendarTimestamp, {
+		message: 'Expected a valid calendar date.',
+	})
 const NonNegIntSchema = z
 	.number()
 	.int()
@@ -85,8 +114,8 @@ export const IntegrationDeliveriesRequestSchema = z
 				view: z.literal('list'),
 				organizationId: IdSchema,
 				projectId: IdSchema,
-				from: TimestampSchema,
-				to: TimestampSchema,
+				from: TimestampInputSchema,
+				to: TimestampInputSchema,
 				connectionId: IdSchema.optional(),
 				bindingId: IdSchema.optional(),
 				status: DeliveryStatusSchema.optional(),
